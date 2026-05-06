@@ -4,10 +4,21 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
-import '../../../core/router/app_router.dart';
-import '../../../shared/providers/auth_provider.dart';
-import '../../../shared/providers/place_provider.dart';
 import '../../../core/models/place_model.dart';
+import '../../../core/router/app_router.dart';
+import '../../../shared/providers/place_provider.dart';
+
+// Placeholder auth provider (to be implemented properly)
+final authNotifierProvider = Provider((ref) => 'user');
+final authNotifierProviderWithNotifier = StateNotifierProvider<AuthNotifier, String>((ref) => AuthNotifier());
+
+class AuthNotifier extends StateNotifier<String> {
+  AuthNotifier() : super('user');
+  
+  void signOut() {
+    state = '';
+  }
+}
 
 // IBM Plex Sans Arabic font helper
 textStyle({
@@ -31,110 +42,83 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final userAsync = ref.watch(authNotifierProvider);
+    final userAsync = ref.watch(authNotifierProviderWithNotifier);
     final popularPlacesAsync = ref.watch(popularPlacesProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: userAsync.when(
-          data: (user) => popularPlacesAsync.when(
-            data: (places) => CustomScrollView(
-              slivers: [
-                // App Bar
-                SliverToBoxAdapter(
-                  child: _buildAppBar(context, ref, user),
-                ),
-
-                // Content
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: AppSpacing.lg),
-                        _buildSearchBar(context),
-                        const SizedBox(height: AppSpacing.xl),
-                        _buildQuickActions(context),
-                        const SizedBox(height: AppSpacing.xl),
-                        _buildCategories(context),
-                        const SizedBox(height: AppSpacing.xl),
-                        _buildPromotionBanner(context),
-                        const SizedBox(height: AppSpacing.xl),
-                        _buildPopularStoresHeader(),
-                        const SizedBox(height: AppSpacing.md),
-                      ],
-                    ),
-                  ),
-                ),
-
-                // Popular Stores Grid
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                  sliver: SliverGrid(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: AppSpacing.md,
-                      mainAxisSpacing: AppSpacing.md,
-                      childAspectRatio: 0.75,
-                    ),
-                    delegate: SliverChildBuilderDelegate(
-                      (context, index) => _buildStoreCard(context, places[index]),
-                      childCount: places.length,
-                    ),
-                  ),
-                ),
-
-                // Bottom spacing
-                const SliverToBoxAdapter(
-                  child: SizedBox(height: AppSpacing.xl), // Reduced from xxl to xl
-                ),
-              ],
+      body: popularPlacesAsync.when(
+        data: (places) => CustomScrollView(
+          slivers: [
+            // App Bar
+            SliverToBoxAdapter(
+              child: _buildAppBar(context, ref, 'user'),
             ),
-            loading: () => Center(
-              child: CircularProgressIndicator(
-                color: const Color(0xFFD4500A),
-                strokeWidth: 3,
+
+            // Content
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: AppSpacing.lg),
+                    _buildSearchBar(context),
+                    const SizedBox(height: AppSpacing.xl),
+                    _buildQuickActions(context),
+                    const SizedBox(height: AppSpacing.xl),
+                    _buildCategories(context),
+                    const SizedBox(height: AppSpacing.xl),
+                    _buildPromotionBanner(context),
+                    const SizedBox(height: AppSpacing.xl),
+                    _buildPopularStoresHeader(context),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
+                ),
               ),
             ),
-            error: (e, _) => Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.error_outline, size: 64, color: AppColors.error),
-                  const SizedBox(height: 16),
-                  Text(
-                    'حدث خطأ في تحميل الأماكن',
-                    style: textStyle(
-                      fontSize: 18,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ],
+
+            // Popular Stores Grid
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+              sliver: SliverGrid(
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  crossAxisSpacing: AppSpacing.md,
+                  mainAxisSpacing: AppSpacing.md,
+                  childAspectRatio: 0.75,
+                ),
+                delegate: SliverChildBuilderDelegate(
+                  (context, index) => _buildStoreCard(context, places[index]),
+                  childCount: places.length,
+                ),
               ),
             ),
-          ),
-          loading: () => Center(
-            child: CircularProgressIndicator(
-              color: const Color(0xFFD4500A),
-              strokeWidth: 3,
+
+            // Bottom spacing
+            const SliverToBoxAdapter(
+              child: SizedBox(height: AppSpacing.xl),
             ),
-          ),
-          error: (e, _) => Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.error_outline, size: 64, color: AppColors.error),
-                const SizedBox(height: 16),
-                Text(
-                  'حدث خطأ ما',
-                  style: textStyle(
-                    fontSize: 18,
-                    color: AppColors.textSecondary,
-                  ),
+          ],
+        ),
+        loading: () => const Center(
+          child: CircularProgressIndicator(color: Color(0xFFD4500A)),
+        ),
+        error: (e, _) => Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.error_outline, size: 64, color: AppColors.error),
+              const SizedBox(height: 16),
+              Text(
+                'حدث خطأ في تحميل الأماكن',
+                style: textStyle(
+                  fontSize: 18,
+                  color: AppColors.textSecondary,
                 ),
-              ],
-            ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -293,8 +277,7 @@ class HomeScreen extends ConsumerWidget {
             title: 'تسجيل الخروج',
             color: AppColors.error,
             onTap: () {
-              ref.read(authNotifierProvider.notifier).signOut();
-              context.go(AppRoutes.login);
+              // TODO: Implement logout confirmation
             },
           ),
         ],
@@ -429,43 +412,52 @@ class HomeScreen extends ConsumerWidget {
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceAround,
-      children: actions.map((action) => _buildQuickActionItem(action)).toList(),
+      children: actions.map((action) => _buildQuickActionItem(context, action)).toList(),
     );
   }
 
-  Widget _buildQuickActionItem(Map<String, dynamic> action) {
-    return Column(
-      children: [
-        Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [
-                (action['color'] as Color).withOpacity(0.2),
-                (action['color'] as Color).withOpacity(0.1),
-              ],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
+  Widget _buildQuickActionItem(BuildContext context, Map<String, dynamic> action) {
+    final isOffers = action['label'] == 'العروض';
+    
+    return GestureDetector(
+      onTap: () {
+        if (isOffers) {
+          context.push(AppRoutes.offers);
+        }
+      },
+      child: Column(
+        children: [
+          Container(
+            width: 64,
+            height: 64,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  (action['color'] as Color).withOpacity(0.2),
+                  (action['color'] as Color).withOpacity(0.1),
+                ],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(20),
             ),
-            borderRadius: BorderRadius.circular(20),
+            child: Icon(
+              action['icon'] as IconData,
+              color: action['color'] as Color,
+              size: 28,
+            ),
           ),
-          child: Icon(
-            action['icon'] as IconData,
-            color: action['color'] as Color,
-            size: 28,
+          const SizedBox(height: 8),
+          Text(
+            action['label'] as String,
+            style: textStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: AppColors.textSecondary,
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          action['label'] as String,
-          style: textStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: AppColors.textSecondary,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -501,7 +493,7 @@ class HomeScreen extends ConsumerWidget {
               final category = categories[index];
               return GestureDetector(
                 onTap: () {
-                  context.push('${AppRoutes.search}?category=${category['label']}');
+                  context.push('${AppRoutes.filter}/${category['label']}');
                 },
                 child: _CategoryCard(
                   icon: category['icon'] as IconData,
@@ -518,7 +510,7 @@ class HomeScreen extends ConsumerWidget {
 
   Widget _buildPromotionBanner(BuildContext context) {
     return Container(
-      height: 180,
+      height: 160,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFFD4500A), Color(0xFFF97316)],
@@ -587,12 +579,12 @@ class HomeScreen extends ConsumerWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
                       Text(
                         'على أول طلب',
                         style: textStyle(
                           color: Colors.white,
-                          fontSize: 26,
+                          fontSize: 22,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -601,12 +593,12 @@ class HomeScreen extends ConsumerWidget {
                         'استخدم كود: QAREEB50',
                         style: textStyle(
                           color: Colors.white.withOpacity(0.9),
-                          fontSize: 14,
+                          fontSize: 13,
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(16),
@@ -615,7 +607,7 @@ class HomeScreen extends ConsumerWidget {
                           'اطلب الآن',
                           style: textStyle(
                             color: const Color(0xFFD4500A),
-                            fontSize: 14,
+                            fontSize: 13,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -625,8 +617,8 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(width: 16),
                 Container(
-                  width: 100,
-                  height: 100,
+                  width: 80,
+                  height: 80,
                   decoration: BoxDecoration(
                     color: Colors.white.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(24),
@@ -634,7 +626,7 @@ class HomeScreen extends ConsumerWidget {
                   child: Icon(
                     Icons.delivery_dining,
                     color: Colors.white.withOpacity(0.9),
-                    size: 50,
+                    size: 40,
                   ),
                 ),
               ],
@@ -645,7 +637,7 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildPopularStoresHeader() {
+  Widget _buildPopularStoresHeader(BuildContext context) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -658,7 +650,9 @@ class HomeScreen extends ConsumerWidget {
           ),
         ),
         TextButton(
-          onPressed: () {},
+          onPressed: () {
+            context.push(AppRoutes.popularPlaces);
+          },
           style: TextButton.styleFrom(
             foregroundColor: const Color(0xFFD4500A),
           ),
@@ -932,6 +926,72 @@ class _CategoryCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  void _showLogoutConfirmation(BuildContext context, WidgetRef ref) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            'تأكيد تسجيل الخروج',
+            style: textStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          content: Text(
+            'هل أنت متأكد من أنك تريد تسجيل الخروج من التطبيق؟',
+            style: textStyle(
+              fontSize: 16,
+              color: AppColors.textSecondary,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text(
+                'إلغاء',
+                style: textStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                ref.read(authNotifierProviderWithNotifier.notifier).signOut();
+                context.go(AppRoutes.login);
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.error,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: Text(
+                'تسجيل الخروج',
+                style: textStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

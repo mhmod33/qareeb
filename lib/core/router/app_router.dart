@@ -11,6 +11,10 @@ import '../../features/main/presentation/main_scaffold.dart';
 import '../../features/place_details/presentation/place_details_screen.dart';
 import '../../features/orders/presentation/order_details_screen.dart';
 import '../../features/search/presentation/search_screen.dart';
+import '../../features/tracking/presentation/order_tracking_screen.dart';
+import '../../features/offers/presentation/offers_screen.dart';
+import '../../features/filter/presentation/filter_screen.dart';
+import '../../features/popular/presentation/popular_places_screen.dart';
 
 // Route names
 abstract class AppRoutes {
@@ -23,6 +27,10 @@ abstract class AppRoutes {
   static const home = '/home';
   static const placeDetails = '/place-details';
   static const orderDetails = '/order-details';
+  static const orderTracking = '/order-tracking';
+  static const offers = '/offers';
+  static const filter = '/filter';
+  static const popularPlaces = '/popular-places';
   static const search = '/search';
 }
 
@@ -89,6 +97,32 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.search,
         name: 'search',
         builder: (context, state) => const SearchScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.orderTracking}/:orderId',
+        name: 'orderTracking',
+        builder: (context, state) {
+          final orderId = state.pathParameters['orderId'] ?? '1';
+          return OrderTrackingScreen(orderId: orderId);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.offers,
+        name: 'offers',
+        builder: (context, state) => const OffersScreen(),
+      ),
+      GoRoute(
+        path: '${AppRoutes.filter}/:category',
+        name: 'filter',
+        builder: (context, state) {
+          final category = state.pathParameters['category'];
+          return FilterScreen(category: category);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.popularPlaces,
+        name: 'popularPlaces',
+        builder: (context, state) => const PopularPlacesScreen(),
       ),
     ],
     errorBuilder: (context, state) => Scaffold(
