@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "577642806555",
+    "project_id": "music-975c0",
+    "storage_bucket": "music-975c0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:577642806555:android:1329efab5ad3201ff2e7be",
+        "android_client_info": {
+          "package_name": "com.company.qareeb"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "577642806555-isvfk2ekh8tndd5fonud825inp8sdjca.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.company.qareeb",
+            "certificate_hash": "13c701ae5caebb67db5d12ba151adf6117321f2d"
+          }
+        },
+        {
+          "client_id": "577642806555-f9kot4uj2g3rm78b85utt3kcvad2do3l.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBLdkYdj-9d0iDgIIGUPRgyh4i7_LkJwDY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "577642806555-f9kot4uj2g3rm78b85utt3kcvad2do3l.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "577642806555-jkfmllgov5nb6elg4j1ls0giedl6l95e.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "y"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
