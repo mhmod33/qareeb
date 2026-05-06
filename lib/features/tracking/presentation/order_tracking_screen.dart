@@ -2,7 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_spacing.dart';
@@ -36,7 +36,7 @@ class OrderTrackingScreen extends ConsumerStatefulWidget {
 }
 
 class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
-  MaplibreMapController? _mapController;
+  GoogleMapController? _mapController;
   Position? _currentPosition;
   Timer? _trackingTimer;
 
@@ -73,7 +73,7 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
     }
   }
 
-  void _onMapCreated(MaplibreMapController controller) {
+  void _onMapCreated(GoogleMapController controller) {
     _mapController = controller;
   }
 
@@ -259,8 +259,7 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
-        child: MaplibreMap(
-          styleString: 'https://api.maptiler.com/maps/streets-v2/style.json?key=F4mrzlVbZqvuA9LqKJfG',
+        child: GoogleMap(
           onMapCreated: _onMapCreated,
           initialCameraPosition: CameraPosition(
             target: _currentPosition != null
@@ -270,6 +269,8 @@ class _OrderTrackingScreenState extends ConsumerState<OrderTrackingScreen> {
           ),
           myLocationEnabled: true,
           compassEnabled: true,
+          mapType: MapType.normal,
+          zoomControlsEnabled: true,
         ),
       ),
     );

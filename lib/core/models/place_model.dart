@@ -8,6 +8,11 @@ class Place {
   final double longitude;
   final String category;
   final String deliveryTime;
+  final String? address;
+  final List<String>? photos;
+  final bool isOpen;
+  final String? phoneNumber;
+  final String? website;
 
   const Place({
     required this.id,
@@ -19,6 +24,11 @@ class Place {
     required this.longitude,
     this.category = 'عام',
     this.deliveryTime = '~25 دقيقة',
+    this.address,
+    this.photos,
+    this.isOpen = true,
+    this.phoneNumber,
+    this.website,
   });
 }
 

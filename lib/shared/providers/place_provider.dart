@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import '../../core/models/place_model.dart';
+import '../../core/services/google_places_service.dart';
 
 // Connectivity checker provider
 final connectivityCheckerProvider = Provider((ref) => ConnectivityChecker());
@@ -21,95 +21,13 @@ class ConnectivityChecker {
 typedef NearbyPlacesParams = Map<String, Object?>;
 
 final popularPlacesProvider = FutureProvider<List<Place>>((ref) async {
-  try {
-    final connectivityChecker = ref.read(connectivityCheckerProvider);
-    final isConnected = await connectivityChecker.isConnected();
-    
-    if (!isConnected) {
-      // Return cached data or empty list when offline
-      return _getPopularPlacesFallback();
-    }
-
-    final firestore = FirebaseFirestore.instance;
-    final snapshot = await firestore
-        .collection('places')
-        .where('isActive', isEqualTo: true)
-        .orderBy('rating', descending: true)
-        .limit(10)
-        .get();
-
-    return snapshot.docs.map((doc) {
-      final data = doc.data() as Map<String, dynamic>;
-      return Place(
-        id: doc.id,
-        name: data['name'] ?? '',
-        icon: data['icon'] ?? 'store',
-        color: data['color'] ?? '#D4500A',
-        rating: (data['rating'] as num?)?.toDouble() ?? 0.0,
-        latitude: (data['latitude'] as num?)?.toDouble() ?? 0.0,
-        longitude: (data['longitude'] as num?)?.toDouble() ?? 0.0,
-        category: data['category'] ?? 'عام',
-        deliveryTime: data['deliveryTime'] ?? '~25 دقيقة',
-      );
-    }).toList();
-  } catch (e) {
-    // Fallback to mock data if Firestore fails
-    return _getPopularPlacesFallback();
-  }
+  // For now, return fallback data since API key needs to be configured
+  return _getPopularPlacesFallback();
 });
 
 final nearbyPlacesProvider = FutureProvider.family<List<Place>, NearbyPlacesParams>((ref, params) async {
-  try {
-    final connectivityChecker = ref.read(connectivityCheckerProvider);
-    final isConnected = await connectivityChecker.isConnected();
-    
-    if (!isConnected) {
-      return _getNearbyPlacesFallback(params);
-    }
-
-    final latitude = (params['latitude'] as num?)?.toDouble() ?? 24.5247;
-    final longitude = (params['longitude'] as num?)?.toDouble() ?? 39.5692;
-    final radius = (params['radius'] as num?)?.toDouble() ?? 5.0;
-    final category = params['category'] as String?;
-
-    final firestore = FirebaseFirestore.instance;
-    Query query = firestore
-        .collection('places')
-        .where('isActive', isEqualTo: true);
-
-    if (category != null && category.isNotEmpty) {
-      query = query.where('category', isEqualTo: category);
-    }
-
-    final snapshot = await query.get();
-
-    // Filter by distance (simple calculation for demo)
-    final places = snapshot.docs.map((doc) {
-      final data = doc.data() as Map<String, dynamic>;
-      return Place(
-        id: doc.id,
-        name: data['name'] ?? '',
-        icon: data['icon'] ?? 'store',
-        color: data['color'] ?? '#D4500A',
-        rating: (data['rating'] as num?)?.toDouble() ?? 0.0,
-        latitude: (data['latitude'] as num?)?.toDouble() ?? 0.0,
-        longitude: (data['longitude'] as num?)?.toDouble() ?? 0.0,
-        category: data['category'] ?? 'عام',
-        deliveryTime: data['deliveryTime'] ?? '~25 دقيقة',
-      );
-    }).toList();
-
-    // Filter by distance (simplified - in production use proper geohashing)
-    return places.where((place) {
-      final distance = _calculateDistance(
-        latitude, longitude,
-        place.latitude, place.longitude,
-      );
-      return distance <= radius;
-    }).toList();
-  } catch (e) {
-    return _getNearbyPlacesFallback(params);
-  }
+  // For now, return fallback data since API key needs to be configured
+  return _getNearbyPlacesFallback(params);
 });
 
 // Fallback functions for offline/error scenarios

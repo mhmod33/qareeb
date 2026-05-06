@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:maplibre_gl/maplibre_gl.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:go_router/go_router.dart';
@@ -36,10 +36,11 @@ class MapScreen extends ConsumerStatefulWidget {
 }
 
 class _MapScreenState extends ConsumerState<MapScreen> {
-  MaplibreMapController? _mapController;
+  GoogleMapController? _mapController;
   Position? _currentPosition;
   bool _isLoading = true;
   String? _errorMessage;
+  Set<Marker> _markers = {};
 
   @override
   void initState() {
@@ -48,78 +49,120 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   Future<void> _requestLocationPermission() async {
-    final status = await Permission.location.request();
-    if (status.isGranted) {
-      await _getCurrentLocation();
-    } else {
-      setState(() {
-        _errorMessage = 'يجب السماح بالوصول للموقع لعرض الأماكن القريبة';
-        _isLoading = false;
-      });
+    try {
+      // Check if location services are enabled
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        _useFallbackLocation('خدمة الموقع غير مفعلة');
+        return;
+      }
+
+      // Request location permission
+      var status = await Permission.location.request();
+      
+      if (status.isGranted) {
+        await _getCurrentLocation();
+      } else if (status.isPermanentlyDenied) {
+        _useFallbackLocation('تم رفض إذن الموقع بشكل دائم');
+      } else {
+        _useFallbackLocation('لم يتم منح إذن الموقع');
+      }
+    } catch (e) {
+      _useFallbackLocation('حدث خطأ أثناء طلب إذن الموقع');
     }
+  }
+
+  void _useFallbackLocation(String reason) {
+    // Use Medina as default location
+    final defaultPosition = Position(
+      latitude: 24.5247,
+      longitude: 39.5692,
+      timestamp: DateTime.now(),
+      accuracy: 100.0,
+      altitude: 0.0,
+      altitudeAccuracy: 0.0,
+      heading: 0.0,
+      headingAccuracy: 0.0,
+      speed: 0.0,
+      speedAccuracy: 0.0,
+    );
+    
+    setState(() {
+      _currentPosition = defaultPosition;
+      _isLoading = false;
+      _errorMessage = null;
+    });
   }
 
   Future<void> _getCurrentLocation() async {
     try {
+      // Set a timeout to prevent infinite loading
       final position = await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.high,
+        timeLimit: const Duration(seconds: 10),
       );
+      
       setState(() {
         _currentPosition = position;
         _isLoading = false;
+        _errorMessage = null;
       });
     } catch (e) {
-      setState(() {
-        _errorMessage = 'تعذر الحصول على الموقع الحالي';
-        _isLoading = false;
-      });
+      // Use fallback location if getting current location fails
+      _useFallbackLocation('فشل الحصول على الموقع الحالي');
     }
   }
 
-  void _onMapCreated(MaplibreMapController controller) {
+  void _onMapCreated(GoogleMapController controller) {
     _mapController = controller;
-    // Markers will be added when data is available
+    // Add markers when map is created
+    _addMarkers();
   }
 
-  void _addMarkers(List<Place> places) async {
-    if (_mapController == null) return;
+  void _addMarkers() {
+    final places = _getFallbackPlaces();
+    _updateMarkersWithPlaces(places);
+  }
 
-    // Clear existing markers first
-    await _mapController!.removeSymbols([]);
-
-    // Add markers for each place using default icon
+  void _updateMarkersWithPlaces(List<Place> places) {
+    final Set<Marker> newMarkers = {};
+    
     for (final place in places) {
-      await _mapController!.addSymbol(
-        SymbolOptions(
-          geometry: LatLng(place.latitude, place.longitude),
-          iconImage: 'default-marker',  // Use default marker
-          iconSize: 1.0,
-          iconAnchor: 'bottom',
-          textField: place.name,
-          textSize: 12.0,
-          textAnchor: 'top',
-          textOffset: const Offset(0, 2),
-          textColor: '#1C1107',
-          textHaloColor: '#FFFFFF',
-          textHaloWidth: 1.0,
-          textJustify: 'center',
+      newMarkers.add(
+        Marker(
+          markerId: MarkerId(place.id),
+          position: LatLng(place.latitude, place.longitude),
+          infoWindow: InfoWindow(
+            title: place.name,
+            snippet: place.category,
+          ),
+          icon: _getMarkerColor(place.color),
         ),
       );
     }
+    
+    setState(() {
+      _markers = newMarkers;
+    });
   }
 
-  Future<void> _addCustomMarker() async {
-    if (_mapController == null) return;
-
-    // Add a simple custom marker using default icon
-    // In a real app, you would add custom images here
-    try {
-      // For now, we'll use the default marker icon
-      // You can customize this later with actual marker images
-    } catch (e) {
-      // If custom marker fails, continue with default
+  BitmapDescriptor _getMarkerColor(String colorString) {
+    switch (colorString) {
+      case '#D4500A':
+        return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed);
+      case '#3B82F6':
+        return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue);
+      case '#10B981':
+        return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen);
+      case '#F59E0B':
+        return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange);
+      case '#8B5CF6':
+        return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueViolet);
+      default:
+        return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed);
     }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -291,34 +334,141 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   Widget _buildMapContentWithDatabase() {
-    // Use fallback data directly to avoid loading issues
-    final places = _getFallbackPlaces();
-    
-    // Add markers when map is ready
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_mapController != null && places.isNotEmpty) {
-        _addMarkers(places);
-      }
-    });
+    // Show error state if there's an error
+    if (_errorMessage != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.location_off,
+              size: 64,
+              color: const Color(0xFFD4500A),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              _errorMessage!,
+              style: textStyle(
+                fontSize: 16,
+                color: AppColors.textSecondary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: () {
+                setState(() {
+                  _errorMessage = null;
+                  _isLoading = true;
+                });
+                _requestLocationPermission();
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD4500A),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+              child: Text(
+                'إعادة المحاولة',
+                style: textStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
 
-    // Actual MapLibre GL implementation
-    return MaplibreMap(
-      styleString: 'https://api.maptiler.com/maps/streets-v2/style.json?key=F4mrzlVbZqvuA9LqKJfG',
-      onMapCreated: _onMapCreated,
-      onStyleLoadedCallback: () {
-        // Add markers when style is loaded
-        if (places.isNotEmpty) {
-          _addMarkers(places);
-        }
-      },
-      initialCameraPosition: CameraPosition(
-        target: _currentPosition != null
-            ? LatLng(_currentPosition!.latitude, _currentPosition!.longitude)
-            : const LatLng(24.5247, 39.5692), // Medina coordinates
-        zoom: 14.0,
+    // Show loading state while getting location
+    if (_currentPosition == null || _isLoading) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(color: const Color(0xFFD4500A)),
+            const SizedBox(height: 16),
+            Text(
+              'جاري تحديد موقعك...',
+              style: textStyle(
+                fontSize: 16,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Watch for nearby places data
+    final nearbyPlacesAsync = ref.watch(nearbyPlacesProvider({
+      'latitude': _currentPosition!.latitude,
+      'longitude': _currentPosition!.longitude,
+      'radius': 5.0,
+    }));
+
+    return nearbyPlacesAsync.when(
+      loading: () => Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            CircularProgressIndicator(color: const Color(0xFFD4500A)),
+            const SizedBox(height: 16),
+            Text(
+              'جاري تحميل الأماكن القريبة...',
+              style: textStyle(
+                fontSize: 16,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
+        ),
       ),
-      myLocationEnabled: true,
-      compassEnabled: true,
+      error: (error, stack) {
+        // Fallback to Google Map with default markers on error
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _addMarkers();
+        });
+        
+        return GoogleMap(
+          onMapCreated: _onMapCreated,
+          initialCameraPosition: CameraPosition(
+            target: LatLng(_currentPosition!.latitude, _currentPosition!.longitude),
+            zoom: 14.0,
+          ),
+          myLocationEnabled: true,
+          myLocationButtonEnabled: false,
+          compassEnabled: true,
+          markers: _markers,
+          mapType: MapType.normal,
+          zoomControlsEnabled: true,
+        );
+      },
+      data: (places) {
+        // Update markers with real data
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _updateMarkersWithPlaces(places);
+        });
+        
+        return GoogleMap(
+          onMapCreated: _onMapCreated,
+          initialCameraPosition: CameraPosition(
+            target: LatLng(_currentPosition!.latitude, _currentPosition!.longitude),
+            zoom: 14.0,
+          ),
+          myLocationEnabled: true,
+          myLocationButtonEnabled: false,
+          compassEnabled: true,
+          markers: _markers,
+          mapType: MapType.normal,
+          zoomControlsEnabled: true,
+        );
+      },
     );
   }
 
@@ -364,9 +514,54 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   Widget _buildNearbyPlacesListWithDatabase() {
-    final placesAsync = ref.watch(nearbyPlacesProvider({
-      'latitude': _currentPosition?.latitude ?? 24.5247,
-      'longitude': _currentPosition?.longitude ?? 39.5692,
+    if (_errorMessage != null) {
+      return Container(
+        height: 200,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadowLight,
+              blurRadius: 10,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        child: Center(
+          child: Text(
+            'تأكد من تفعيل خدمة الموقع',
+            style: textStyle(
+              fontSize: 14,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (_currentPosition == null || _isLoading) {
+      return Container(
+        height: 200,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadowLight,
+              blurRadius: 10,
+              offset: const Offset(0, -4),
+            ),
+          ],
+        ),
+        child: Center(
+          child: CircularProgressIndicator(color: const Color(0xFFD4500A)),
+        ),
+      );
+    }
+
+    // Watch for nearby places data
+    final nearbyPlacesAsync = ref.watch(nearbyPlacesProvider({
+      'latitude': _currentPosition!.latitude,
+      'longitude': _currentPosition!.longitude,
       'radius': 5.0,
     }));
 
@@ -413,34 +608,51 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             ),
           ),
           Expanded(
-            child: placesAsync.when(
-              data: (places) => ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-                itemCount: places.length,
-                separatorBuilder: (context, index) => const SizedBox(width: 12),
-                itemBuilder: (context, index) {
-                  final place = places[index];
-                  return _buildPlaceCardFromDatabase(place);
-                },
+            child: nearbyPlacesAsync.when(
+              loading: () => Center(
+                child: CircularProgressIndicator(color: const Color(0xFFD4500A)),
               ),
-              loading: () => const Center(
-                child: CircularProgressIndicator(
-                  color: Color(0xFFD4500A),
-                ),
-              ),
-              error: (_, __) => Center(
-                child: Text(
-                  'حدث خطأ في تحميل الأماكن',
-                  style: textStyle(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ),
+              error: (error, stack) {
+                // Fallback to default places on error
+                final places = _getFallbackPlaces();
+                return ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                  itemCount: places.length,
+                  separatorBuilder: (context, index) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    final place = places[index];
+                    return _buildPlaceCardFromDatabase(place);
+                  },
+                );
+              },
+              data: (places) {
+                if (places.isEmpty) {
+                  return Center(
+                    child: Text(
+                      'لا توجد أماكن قريبة',
+                      style: textStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  );
+                }
+                
+                return ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+                  itemCount: places.length,
+                  separatorBuilder: (context, index) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    final place = places[index];
+                    return _buildPlaceCardFromDatabase(place);
+                  },
+                );
+              },
             ),
           ),
-          const SizedBox(height: AppSpacing.sm), // Reduced from md to sm
+          const SizedBox(height: AppSpacing.sm),
         ],
       ),
     );
@@ -493,7 +705,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           children: [
             // Place Icon/Color header
             Container(
-              height: 70,
+              height: 50,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
@@ -511,60 +723,63 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                 child: Icon(
                   iconData,
                   color: Colors.white,
-                  size: 32,
+                  size: 24,
                 ),
               ),
             ),
 
             // Place Info
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    place.name,
-                    style: textStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      place.name,
+                      style: textStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.star,
-                        size: 14,
-                        color: const Color(0xFFF59E0B),
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${place.rating}',
-                        style: textStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.textPrimary,
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.star,
+                          size: 12,
+                          color: const Color(0xFFF59E0B),
                         ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: placeColor.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(8),
+                        const SizedBox(width: 2),
+                        Text(
+                          '${place.rating}',
+                          style: textStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textPrimary,
+                          ),
                         ),
-                        child: Icon(
-                          Icons.arrow_forward,
-                          size: 14,
-                          color: placeColor,
+                        const Spacer(),
+                        Container(
+                          padding: const EdgeInsets.all(4),
+                          decoration: BoxDecoration(
+                            color: placeColor.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Icon(
+                            Icons.arrow_forward,
+                            size: 12,
+                            color: placeColor,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
