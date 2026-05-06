@@ -80,24 +80,48 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
 
     if (!mounted) return;
 
-    // Get the current auth state
-    final authState = ref.read(authStateProvider);
+    // Get the current auth state from Firebase
+    final firebaseAuthState = ref.read(authStateProvider);
+    
+    // Get the current auth state from our notifier (includes guest users)
+    final authNotifierState = ref.read(authNotifierProvider);
 
-    // Check if user is logged in
-    final isLoggedIn = authState.when(
+    // Check if user is logged in (Firebase or Guest)
+    bool isLoggedIn = false;
+    
+    // Check Firebase auth state
+    final firebaseLoggedIn = firebaseAuthState.when(
       data: (user) {
-        debugPrint('Splash: authState data - user = ${user?.uid}');
+        debugPrint('Splash: firebaseAuthState data - user = ${user?.uid}');
         return user != null;
       },
       loading: () {
-        debugPrint('Splash: authState loading');
+        debugPrint('Splash: firebaseAuthState loading');
         return false;
       },
       error: (err, _) {
-        debugPrint('Splash: authState error - $err');
+        debugPrint('Splash: firebaseAuthState error - $err');
         return false;
       },
     );
+
+    // Check auth notifier state (for guest users)
+    final notifierLoggedIn = authNotifierState.when(
+      data: (user) {
+        debugPrint('Splash: authNotifierState data - user = ${user?.uid}, role = ${user?.role}');
+        return user != null;
+      },
+      loading: () {
+        debugPrint('Splash: authNotifierState loading');
+        return false;
+      },
+      error: (err, _) {
+        debugPrint('Splash: authNotifierState error - $err');
+        return false;
+      },
+    );
+
+    isLoggedIn = firebaseLoggedIn || notifierLoggedIn;
 
     debugPrint('Splash: isLoggedIn = $isLoggedIn, navigating...');
 
