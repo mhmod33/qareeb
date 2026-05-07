@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:go_router/go_router.dart';
@@ -36,11 +37,11 @@ class MapScreen extends ConsumerStatefulWidget {
 }
 
 class _MapScreenState extends ConsumerState<MapScreen> {
-  GoogleMapController? _mapController;
+  MapController? _mapController;
   Position? _currentPosition;
   bool _isLoading = true;
   String? _errorMessage;
-  Set<Marker> _markers = {};
+  List<Marker> _markers = [];
 
   @override
   void initState() {
@@ -113,7 +114,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     }
   }
 
-  void _onMapCreated(GoogleMapController controller) {
+  void _onMapCreated(MapController controller) {
     _mapController = controller;
     // Add markers when map is created
     _addMarkers();
@@ -125,18 +126,15 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   }
 
   void _updateMarkersWithPlaces(List<Place> places) {
-    final Set<Marker> newMarkers = {};
+    final List<Marker> newMarkers = [];
     
     for (final place in places) {
       newMarkers.add(
         Marker(
-          markerId: MarkerId(place.id),
-          position: LatLng(place.latitude, place.longitude),
-          infoWindow: InfoWindow(
-            title: place.name,
-            snippet: place.category,
-          ),
-          icon: _getMarkerColor(place.color),
+          point: LatLng(place.latitude, place.longitude),
+          width: 40,
+          height: 40,
+          child: _buildMarkerWidget(place),
         ),
       );
     }
@@ -146,20 +144,52 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     });
   }
 
-  BitmapDescriptor _getMarkerColor(String colorString) {
-    switch (colorString) {
-      case '#D4500A':
-        return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed);
-      case '#3B82F6':
-        return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue);
-      case '#10B981':
-        return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen);
-      case '#F59E0B':
-        return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueOrange);
-      case '#8B5CF6':
-        return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueViolet);
+  Widget _buildMarkerWidget(Place place) {
+    Color markerColor = _parseColor(place.color);
+    IconData iconData = _getIconData(place.icon);
+    
+    return Container(
+      decoration: BoxDecoration(
+        color: markerColor,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.3),
+            blurRadius: 4,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Icon(
+        iconData,
+        color: Colors.white,
+        size: 20,
+      ),
+    );
+  }
+
+  IconData _getIconData(String iconName) {
+    switch (iconName.toLowerCase()) {
+      case 'restaurant':
+        return Icons.restaurant;
+      case 'pharmacy':
+        return Icons.local_pharmacy;
+      case 'supermarket':
+        return Icons.shopping_basket;
+      case 'cafe':
+        return Icons.local_cafe;
+      case 'dessert':
+        return Icons.cake;
       default:
-        return BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed);
+        return Icons.store;
+    }
+  }
+
+  Color _parseColor(String colorString) {
+    try {
+      return Color(int.parse(colorString.replaceFirst('#', '0xFF')));
+    } catch (e) {
+      return const Color(0xFFD4500A); // Default color
     }
   }
 
@@ -406,11 +436,12 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     }
 
     // Watch for nearby places data
-    final nearbyPlacesAsync = ref.watch(nearbyPlacesProvider({
-      'latitude': _currentPosition!.latitude,
-      'longitude': _currentPosition!.longitude,
-      'radius': 5.0,
-    }));
+    final nearbyPlacesAsync = ref.watch(nearbyPlacesProvider((
+      latitude: _currentPosition!.latitude,
+      longitude: _currentPosition!.longitude,
+      radius: 5.0,
+      category: null,
+    )));
 
     return nearbyPlacesAsync.when(
       loading: () => Center(
@@ -430,23 +461,34 @@ class _MapScreenState extends ConsumerState<MapScreen> {
         ),
       ),
       error: (error, stack) {
-        // Fallback to Google Map with default markers on error
+        // Fallback to FlutterMap with default markers on error
         WidgetsBinding.instance.addPostFrameCallback((_) {
           _addMarkers();
         });
         
-        return GoogleMap(
-          onMapCreated: _onMapCreated,
-          initialCameraPosition: CameraPosition(
-            target: LatLng(_currentPosition!.latitude, _currentPosition!.longitude),
-            zoom: 14.0,
+        return FlutterMap(
+          mapController: _mapController,
+          options: MapOptions(
+            initialCenter: LatLng(_currentPosition!.latitude, _currentPosition!.longitude),
+            initialZoom: 14.0,
           ),
-          myLocationEnabled: true,
-          myLocationButtonEnabled: false,
-          compassEnabled: true,
-          markers: _markers,
-          mapType: MapType.normal,
-          zoomControlsEnabled: true,
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.example.qareeb',
+            ),
+            MarkerLayer(
+              markers: _markers,
+            ),
+            RichAttributionWidget(
+              attributions: [
+                TextSourceAttribution(
+                  'OpenStreetMap contributors',
+                  textStyle: textStyle(fontSize: 10, color: Colors.grey),
+                ),
+              ],
+            ),
+          ],
         );
       },
       data: (places) {
@@ -455,18 +497,29 @@ class _MapScreenState extends ConsumerState<MapScreen> {
           _updateMarkersWithPlaces(places);
         });
         
-        return GoogleMap(
-          onMapCreated: _onMapCreated,
-          initialCameraPosition: CameraPosition(
-            target: LatLng(_currentPosition!.latitude, _currentPosition!.longitude),
-            zoom: 14.0,
+        return FlutterMap(
+          mapController: _mapController,
+          options: MapOptions(
+            initialCenter: LatLng(_currentPosition!.latitude, _currentPosition!.longitude),
+            initialZoom: 14.0,
           ),
-          myLocationEnabled: true,
-          myLocationButtonEnabled: false,
-          compassEnabled: true,
-          markers: _markers,
-          mapType: MapType.normal,
-          zoomControlsEnabled: true,
+          children: [
+            TileLayer(
+              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              userAgentPackageName: 'com.example.qareeb',
+            ),
+            MarkerLayer(
+              markers: _markers,
+            ),
+            RichAttributionWidget(
+              attributions: [
+                TextSourceAttribution(
+                  'OpenStreetMap contributors',
+                  textStyle: textStyle(fontSize: 10, color: Colors.grey),
+                ),
+              ],
+            ),
+          ],
         );
       },
     );
@@ -516,7 +569,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
   Widget _buildNearbyPlacesListWithDatabase() {
     if (_errorMessage != null) {
       return Container(
-        height: 200,
+        height: 220,
         decoration: BoxDecoration(
           color: AppColors.surface,
           boxShadow: [
@@ -541,7 +594,7 @@ class _MapScreenState extends ConsumerState<MapScreen> {
 
     if (_currentPosition == null || _isLoading) {
       return Container(
-        height: 200,
+        height: 220,
         decoration: BoxDecoration(
           color: AppColors.surface,
           boxShadow: [
@@ -559,14 +612,15 @@ class _MapScreenState extends ConsumerState<MapScreen> {
     }
 
     // Watch for nearby places data
-    final nearbyPlacesAsync = ref.watch(nearbyPlacesProvider({
-      'latitude': _currentPosition!.latitude,
-      'longitude': _currentPosition!.longitude,
-      'radius': 5.0,
-    }));
+    final nearbyPlacesAsync = ref.watch(nearbyPlacesProvider((
+      latitude: _currentPosition!.latitude,
+      longitude: _currentPosition!.longitude,
+      radius: 5.0,
+      category: null,
+    )));
 
     return Container(
-      height: 200,
+      height: 220,
       decoration: BoxDecoration(
         color: AppColors.surface,
         boxShadow: [
@@ -731,22 +785,23 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             // Place Info
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      place.name,
-                      style: textStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary,
+                    Flexible(
+                      child: Text(
+                        place.name,
+                        style: textStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
                     Row(
                       children: [
                         Icon(

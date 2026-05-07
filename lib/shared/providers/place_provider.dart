@@ -18,7 +18,8 @@ class ConnectivityChecker {
   }
 }
 
-typedef NearbyPlacesParams = Map<String, Object?>;
+// Use a record type for value equality (Maps don't have value equality in Dart)
+typedef NearbyPlacesParams = ({double latitude, double longitude, double radius, String? category});
 
 final popularPlacesProvider = FutureProvider<List<Place>>((ref) async {
   // For now, return fallback data since API key needs to be configured
@@ -81,8 +82,8 @@ List<Place> _getPopularPlacesFallback() {
 }
 
 List<Place> _getNearbyPlacesFallback(NearbyPlacesParams params) {
-  final latitude = (params['latitude'] as num?)?.toDouble() ?? 24.5247;
-  final longitude = (params['longitude'] as num?)?.toDouble() ?? 39.5692;
+  final latitude = params.latitude;
+  final longitude = params.longitude;
   
   return [
     Place(

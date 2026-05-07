@@ -72,12 +72,12 @@ class _FilterScreenState extends ConsumerState<FilterScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final placesAsync = ref.watch(nearbyPlacesProvider({
-      'latitude': 24.5247,
-      'longitude': 39.5692,
-      'radius': 5.0,
-      'category': _selectedCategory == 'الكل' ? null : _selectedCategory,
-    }));
+    final placesAsync = ref.watch(nearbyPlacesProvider((
+      latitude: 24.5247,
+      longitude: 39.5692,
+      radius: 5.0,
+      category: _selectedCategory == 'الكل' ? null : _selectedCategory,
+    )));
 
     return Scaffold(
       backgroundColor: AppColors.background,
