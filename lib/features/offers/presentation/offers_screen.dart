@@ -140,30 +140,43 @@ class OffersScreen extends ConsumerWidget {
   Widget _buildOffersList(BuildContext context, WidgetRef ref, List<Offer> offers) {
     return RefreshIndicator(
       onRefresh: () => ref.refresh(offersProvider.future),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Filter Chips
-            _buildFilterChips(context),
-            const SizedBox(height: AppSpacing.lg),
-
-            // Offers Grid
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
+      child: CustomScrollView(
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Filter Chips
+                  _buildFilterChips(context),
+                  const SizedBox(height: AppSpacing.lg),
+                ],
+              ),
+            ),
+          ),
+          // Offers Grid
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            sliver: SliverGrid(
               gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                 crossAxisCount: 2,
                 crossAxisSpacing: AppSpacing.md,
                 mainAxisSpacing: AppSpacing.md,
-                childAspectRatio: 0.75,
+                childAspectRatio: 0.65,
               ),
-              itemCount: offers.length,
-              itemBuilder: (context, index) => _buildOfferCard(context, offers[index]),
+              delegate: SliverChildBuilderDelegate(
+                (context, index) => _buildOfferCard(context, offers[index]),
+                childCount: offers.length,
+              ),
             ),
-          ],
-        ),
+          ),
+          // Bottom spacing
+          const SliverToBoxAdapter(
+            child: SizedBox(height: AppSpacing.lg),
+          ),
+        ],
       ),
     );
   }
@@ -225,7 +238,7 @@ class OffersScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Offer Header with Discount
-          Expanded(
+          Flexible(
             flex: 3,
             child: Container(
               width: double.infinity,
@@ -258,27 +271,28 @@ class OffersScreen extends ConsumerWidget {
                   
                   // Content
                   Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
+                    padding: const EdgeInsets.all(10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         // Discount Badge
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                           decoration: BoxDecoration(
                             color: const Color(0xFFF59E0B),
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
                             OfferUtils.getDiscountText(offer),
                             style: textStyle(
-                              fontSize: 12,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
                             ),
                           ),
                         ),
-                        const Spacer(),
+                        const SizedBox(height: 6),
                         Text(
                           offer.title,
                           style: textStyle(
@@ -296,6 +310,8 @@ class OffersScreen extends ConsumerWidget {
                             fontSize: 12,
                             color: Colors.white.withOpacity(0.9),
                           ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
@@ -306,23 +322,26 @@ class OffersScreen extends ConsumerWidget {
           ),
 
           // Offer Details
-          Expanded(
+          Flexible(
             flex: 2,
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.all(10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    offer.description,
-                    style: textStyle(
-                      fontSize: 12,
-                      color: AppColors.textSecondary,
+                  Flexible(
+                    child: Text(
+                      offer.description,
+                      style: textStyle(
+                        fontSize: 11,
+                        color: AppColors.textSecondary,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                  const Spacer(),
+                  const SizedBox(height: 6),
                   Row(
                     children: [
                       Expanded(
@@ -333,8 +352,10 @@ class OffersScreen extends ConsumerWidget {
                             fontWeight: FontWeight.w600,
                             color: const Color(0xFFD4500A),
                           ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
+                      const SizedBox(width: 4),
                       GestureDetector(
                         onTap: () {
                           _copyCode(context, offer.code);
@@ -361,6 +382,8 @@ class OffersScreen extends ConsumerWidget {
                       fontSize: 10,
                       color: AppColors.textMuted,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),

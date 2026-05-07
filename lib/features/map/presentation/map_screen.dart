@@ -785,10 +785,10 @@ class _MapScreenState extends ConsumerState<MapScreen> {
             // Place Info
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Flexible(
                       child: Text(
@@ -802,36 +802,40 @@ class _MapScreenState extends ConsumerState<MapScreen> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.star,
-                          size: 12,
-                          color: const Color(0xFFF59E0B),
-                        ),
-                        const SizedBox(width: 2),
-                        Text(
-                          '${place.rating}',
-                          style: textStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.textPrimary,
-                          ),
-                        ),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: BoxDecoration(
-                            color: placeColor.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Icon(
-                            Icons.arrow_forward,
+                    Flexible(
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.star,
                             size: 12,
-                            color: placeColor,
+                            color: const Color(0xFFF59E0B),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 2),
+                          Expanded(
+                            child: Text(
+                              '${place.rating}',
+                              style: textStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textPrimary,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: placeColor.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Icon(
+                              Icons.arrow_forward,
+                              size: 12,
+                              color: placeColor,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

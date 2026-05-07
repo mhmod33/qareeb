@@ -13,6 +13,8 @@ class Place {
   final bool isOpen;
   final String? phoneNumber;
   final String? website;
+  final double? distance; // in km
+  final String? description;
 
   const Place({
     required this.id,
@@ -29,6 +31,28 @@ class Place {
     this.isOpen = true,
     this.phoneNumber,
     this.website,
+    this.distance,
+    this.description,
   });
-}
 
+  Place copyWith({double? distance}) {
+    return Place(
+      id: id,
+      name: name,
+      icon: icon,
+      color: color,
+      rating: rating,
+      latitude: latitude,
+      longitude: longitude,
+      category: category,
+      deliveryTime: deliveryTime,
+      address: address,
+      photos: photos,
+      isOpen: isOpen,
+      phoneNumber: phoneNumber,
+      website: website,
+      distance: distance ?? this.distance,
+      description: description,
+    );
+  }
+}

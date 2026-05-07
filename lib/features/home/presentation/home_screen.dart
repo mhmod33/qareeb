@@ -61,16 +61,17 @@ class HomeScreen extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     const SizedBox(height: AppSpacing.lg),
                     _buildSearchBar(context),
-                    const SizedBox(height: AppSpacing.xl),
+                    const SizedBox(height: AppSpacing.lg),
                     _buildQuickActions(context),
-                    const SizedBox(height: AppSpacing.xl),
+                    const SizedBox(height: AppSpacing.lg),
                     _buildCategories(context),
-                    const SizedBox(height: AppSpacing.xl),
+                    const SizedBox(height: AppSpacing.lg),
                     _buildPromotionBanner(context),
-                    const SizedBox(height: AppSpacing.xl),
+                    const SizedBox(height: AppSpacing.lg),
                     _buildPopularStoresHeader(context),
                     const SizedBox(height: AppSpacing.md),
                   ],
@@ -353,18 +354,14 @@ class HomeScreen extends ConsumerWidget {
           children: [
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.md + 4,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                 child: Row(
                   children: [
                     Container(
-                      margin: const EdgeInsets.only(left: 8, right: 12),
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
                         color: const Color(0xFFD4500A).withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: const Icon(
                         Icons.search,
@@ -372,11 +369,15 @@ class HomeScreen extends ConsumerWidget {
                         size: 20,
                       ),
                     ),
-                    Text(
-                      'ابحث عن منتج، مطعم، أو محل...',
-                      style: textStyle(
-                        fontSize: 15,
-                        color: AppColors.textMuted,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        'ابحث عن منتج، مطعم، أو محل...',
+                        style: textStyle(
+                          fontSize: 14,
+                          color: AppColors.textMuted,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
@@ -384,11 +385,11 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
             Container(
-              margin: const EdgeInsets.all(8),
-              padding: const EdgeInsets.all(10),
+              margin: const EdgeInsets.only(left: 8, right: 16),
+              padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
                 color: AppColors.background,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(
                 Icons.tune,
@@ -555,81 +556,84 @@ class HomeScreen extends ConsumerWidget {
           ),
 
           // Content
-          Padding(
-            padding: const EdgeInsets.all(AppSpacing.lg),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF59E0B),
-                          borderRadius: BorderRadius.circular(20),
+          ClipRect(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF59E0B),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Text(
+                            'خصم 50%',
+                            style: textStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                         ),
-                        child: Text(
-                          'خصم 50%',
+                        const SizedBox(height: 4),
+                        Text(
+                          'على أول طلب',
                           style: textStyle(
                             color: Colors.white,
-                            fontSize: 14,
+                            fontSize: 18,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'على أول طلب',
-                        style: textStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'استخدم كود: QAREEB50',
-                        style: textStyle(
-                          color: Colors.white.withOpacity(0.9),
-                          fontSize: 13,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Text(
-                          'اطلب الآن',
+                        const SizedBox(height: 2),
+                        Text(
+                          'كود: QAREEB50',
                           style: textStyle(
-                            color: const Color(0xFFD4500A),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                            color: Colors.white.withOpacity(0.9),
+                            fontSize: 11,
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            'اطلب الآن',
+                            style: textStyle(
+                              color: const Color(0xFFD4500A),
+                              fontSize: 11,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 16),
-                Container(
-                  width: 80,
-                  height: 80,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(24),
+                  const SizedBox(width: 16),
+                  Container(
+                    width: 80,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Icon(
+                      Icons.delivery_dining,
+                      color: Colors.white.withOpacity(0.9),
+                      size: 40,
+                    ),
                   ),
-                  child: Icon(
-                    Icons.delivery_dining,
-                    color: Colors.white.withOpacity(0.9),
-                    size: 40,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -752,21 +756,25 @@ class HomeScreen extends ConsumerWidget {
                     top: 12,
                     left: 12,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
                       decoration: BoxDecoration(
                         color: const Color(0xFFF59E0B),
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(10),
                       ),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.star, size: 14, color: Colors.white),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${place.rating}',
-                            style: textStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.white,
+                          const Icon(Icons.star, size: 12, color: Colors.white),
+                          const SizedBox(width: 2),
+                          Flexible(
+                            child: Text(
+                              '${place.rating}',
+                              style: textStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         ],
@@ -880,6 +888,7 @@ class _CategoryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: 85,
+      height: 110,
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(24),
@@ -893,10 +902,11 @@ class _CategoryCard extends StatelessWidget {
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 56,
-            height: 56,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 colors: [
@@ -906,28 +916,33 @@ class _CategoryCard extends StatelessWidget {
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Icon(
               icon,
               color: color,
-              size: 28,
+              size: 24,
             ),
           ),
-          const SizedBox(height: 10),
-          Text(
-            label,
-            style: textStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textPrimary,
+          const SizedBox(height: 4),
+          Expanded(
+            child: Text(
+              label,
+              style: textStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textPrimary,
+              ),
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
-            textAlign: TextAlign.center,
           ),
         ],
       ),
     );
   }
+}
 
   void _showLogoutConfirmation(BuildContext context, WidgetRef ref) {
     showDialog(
@@ -994,4 +1009,3 @@ class _CategoryCard extends StatelessWidget {
       },
     );
   }
-}
